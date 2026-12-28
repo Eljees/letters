@@ -805,7 +805,12 @@ func parseText(
 		}
 	}
 
-	return strings.TrimSuffix(string(textBody), "\n"), nil
+	body, hasLF := strings.CutSuffix(string(textBody), "\n")
+	if hasLF {
+		body = strings.TrimSuffix(body, "\r")
+	}
+
+	return body, nil
 }
 
 func isInlineFile(

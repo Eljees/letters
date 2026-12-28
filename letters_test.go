@@ -125,6 +125,48 @@ func TestParseEmailFileAllocations(t *testing.T) {
 	}
 }
 
+func TestParseEmailTextLineEndings(t *testing.T) {
+	t.Parallel()
+
+	for _, tc := range []struct {
+		name        string
+		contentType string
+		body        string
+		want        string
+	}{
+		{"plain", "text/plain", "hi\r\n", "hi"},
+		{"blank lines", "text/plain", "hi\r\nthere\r\n\r\n", "hi\nthere"},
+		{"LF", "text/plain", "hi\n", "hi"},
+		{"bare CR", "text/plain", "hi\r", "hi\r"},
+		{"HTML", "text/html", "<p>hi</p>\r\n", "<p>hi</p>"},
+		{"enriched", "text/enriched", "hi\r\n", "hi"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Parallel()
+
+			msg := "From: a@example.com\r\nContent-Type: " + tc.contentType + "\r\n\r\n" + tc.body
+
+			email, err := letters.ParseEmail(strings.NewReader(msg))
+			if err != nil {
+				t.Fatal(err)
+			}
+
+			got := email.Text
+
+			switch tc.contentType {
+			case "text/html":
+				got = email.HTML
+			case "text/enriched":
+				got = email.EnrichedText
+			}
+
+			if got != tc.want {
+				t.Errorf("got %q, want %q", got, tc.want)
+			}
+		})
+	}
+}
+
 func TestParseEmailEnglishEmpty(t *testing.T) {
 	t.Parallel()
 
